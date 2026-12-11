@@ -14,8 +14,12 @@ function isFingerExtended(landmarks, finger) {
   return distance(wrist, landmarks[finger.tip]) > distance(wrist, landmarks[finger.pip]);
 }
 const THUMB = { ip: 3, tip: 4 };
-const ZOOM_THRESHOLD = 0.01; // 프레임당 두 손 거리 변화량 (너무 민감하면 키우기)
+const ZOOM_THRESHOLD = 0.01;
+const HISTORY_SIZE = 5; // 최근 5프레임을 본다
+const MIN_VOTES = 3; // 5프레임 중 3번 이상 같아야 인정
 let prevHandsDistance = null;
+let history = [];
+let stableType = 'NONE';
 
 function isThumbExtended(landmarks) {
   const base = landmarks[17];
@@ -45,14 +49,12 @@ export function recognizeGesture(landmarks) {
   return 'NONE';
 }
 
-// hands: 손 landmark 배열의 배열 (예: [손1landmarks, 손2landmarks])
 export function recognizeTwoHandGesture(hands) {
   if (!hands || hands.length < 2) {
-    prevHandsDistance = null; // 한 손이면 기준값 초기화
+    prevHandsDistance = null;
     return 'NONE';
   }
 
-  // 각 손의 중지 뿌리(9번)를 손 중심으로 사용
   const current = distance(hands[0][9], hands[1][9]);
 
   if (prevHandsDistance === null) {
@@ -63,7 +65,47 @@ export function recognizeTwoHandGesture(hands) {
   const delta = current - prevHandsDistance;
   prevHandsDistance = current;
 
-  if (delta > ZOOM_THRESHOLD) return 'ZOOM_IN'; // 손이 멀어짐 = 확대
-  if (delta < -ZOOM_THRESHOLD) return 'ZOOM_OUT'; // 손이 가까워짐 = 축소
+  if (delta > ZOOM_THRESHOLD) return 'ZOOM_IN';
+  if (delta < -ZOOM_THRESHOLD) return 'ZOOM_OUT';
   return 'NONE';
+}
+
+// 순간적인 오인식 방지: 최근 N프레임 중 다수결로 확정
+function smooth(rawType) {
+  history.push(rawType);
+  if (history.length > HISTORY_SIZE) history.shift();
+
+  const counts = {};
+  for (const t of history) counts[t] = (counts[t] || 0) + 1;
+
+  const [topType, topCount] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+
+  if (topCount >= MIN_VOTES) stableType = topType;
+
+  return { type: stableType, confidence: (counts[stableType] || 0) / history.length };
+}
+
+// 최종 진입 함수: 매 프레임 이것만 호출하면 됨
+// hands: [손1 landmarks, 손2 landmarks, ...] (없으면 빈 배열)
+export function analyzeGestures(hands) {
+  const handCount = hands ? hands.length : 0;
+  let raw = 'NONE';
+
+  if (handCount >= 2) {
+    raw = recognizeTwoHandGesture(hands);
+    if (raw === 'NONE') raw = recognizeGesture(hands[0]);
+  } else {
+    recognizeTwoHandGesture(hands); // 두 손 기준값 초기화용
+    if (handCount === 1) raw = recognizeGesture(hands[0]);
+  }
+
+  const { type, confidence } = smooth(raw);
+
+  // 공통 제스처 데이터 형식
+  return {
+    type, // 'POINT' | 'FIST' | 'OPEN_HAND' | 'PINCH' | 'VICTORY' | 'ZOOM_IN' | 'ZOOM_OUT' | 'NONE'
+    confidence, // 0~1
+    handCount,
+    timestamp: Date.now(),
+  };
 }
