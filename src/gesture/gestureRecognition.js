@@ -21,6 +21,17 @@ let prevHandsDistance = null;
 let history = [];
 let stableType = 'NONE';
 
+/**
+ * 손이 사라지거나 입력 방식을 전환할 때 제스처 판정 이력을 초기화합니다.
+ *
+ * @author 정효림
+ */
+export function resetGestureRecognition() {
+  prevHandsDistance = null;
+  history = [];
+  stableType = 'NONE';
+}
+
 function isThumbExtended(landmarks) {
   const base = landmarks[17];
   return distance(base, landmarks[THUMB.tip]) > distance(base, landmarks[THUMB.ip]);

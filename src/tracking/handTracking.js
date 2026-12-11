@@ -367,6 +367,9 @@ export class HandTracker {
       this.stream.getTracks().forEach((track) => track.stop())
       this.stream = null
     }
+    this.video.pause()
+    this.video.srcObject = null
+    this.video.style.display = 'none'
     this.resetTrackingState()
   }
 }

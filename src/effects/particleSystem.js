@@ -16,7 +16,7 @@ const COLOR_PALETTES = [
  */
 export class ParticleSystem {
   constructor(canvas, options = {}) {
-    this.canvas = canvas || document.querySelector('#scene-canvas')
+    this.canvas = canvas || document.querySelector('#particle-canvas')
     this.ctx = this.canvas ? this.canvas.getContext('2d') : null
     this.particles = []
     this.isActive = false

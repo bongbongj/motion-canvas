@@ -5,7 +5,7 @@
 ## 기술 구성
 
 - JavaScript
-- Vite 8.4.0
+- Vite 8.4.2
 - MediaPipe Tasks Vision 1.3.0
 - Three.js 0.187.0
 
@@ -23,6 +23,22 @@ npm run dev
 ```bash
 npm run build
 ```
+
+## 사용 방법
+
+1. 화면 아래에서 `Light Drawing`, `Particle Universe`, `3D Object` 중 하나를 선택합니다.
+2. 기본 가상 입력으로 모드별 동작을 먼저 확인합니다.
+3. `웹캠 입력 시작`을 누르고 브라우저의 카메라 권한을 허용합니다.
+4. 화면 오른쪽 위에서 인식된 제스처와 손 개수를 확인합니다.
+5. 다시 가상 입력을 사용하려면 `가상 입력으로 전환`을 누릅니다.
+
+웹캠 입력은 MediaPipe 손 추적 결과를 제스처 분석 모듈에 전달하고, 분석된 공통 데이터를 현재 선택된 그래픽 모드에만 전달합니다.
+
+| 모드 | 주요 제스처 |
+| --- | --- |
+| Light Drawing | `POINT`로 그리기, `FIST`로 중단, `VICTORY`로 색상 변경 |
+| Particle Universe | `OPEN_HAND`로 퍼짐, `FIST`로 모임, `PINCH`로 집중 |
+| 3D Object | `PINCH`로 이동, `OPEN_HAND`로 회전, 두 손 거리로 크기 조절 |
 
 ## 공통 데이터 형식
 
