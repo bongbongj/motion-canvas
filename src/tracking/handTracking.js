@@ -4,15 +4,28 @@ const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wa
 const MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
 
+const HAND_CONNECTIONS = [
+  [0, 1], [1, 2], [2, 3], [3, 4],
+  [0, 5], [5, 6], [6, 7], [7, 8],
+  [5, 9], [9, 10], [10, 11], [11, 12],
+  [9, 13], [13, 14], [14, 15], [15, 16],
+  [13, 17], [0, 17], [17, 18], [18, 19], [19, 20],
+]
+
 /**
  * 실시간 손 관절 추적 클래스
- * (2단계: 왼손과 오른손 구분 및 최대 두 손 추적)
+ * (3단계: 관절 연결선 표시 및 좌표 흔들림 보정)
  */
 export class HandTracker {
-  constructor(videoElement, { numHands = 2, mirror = true } = {}) {
+  constructor(
+    videoElement,
+    { numHands = 2, mirror = true, smoothing = 0.55, overlayCanvas = null } = {},
+  ) {
     this.video = videoElement
     this.numHands = numHands
     this.mirror = mirror
+    this.smoothing = Math.min(0.95, Math.max(0, smoothing))
+    this.overlayCanvas = overlayCanvas
 
     this.handLandmarker = null
     this.stream = null
@@ -20,6 +33,7 @@ export class HandTracker {
     this.lastVideoTime = -1
     this.rafId = null
     this.hands = []
+    this.previousLandmarksByHand = new Map()
   }
 
   async init() {
@@ -37,6 +51,7 @@ export class HandTracker {
     })
 
     await this.startWebcam()
+    this.ensureOverlayCanvas()
   }
 
   async startWebcam() {
@@ -77,6 +92,29 @@ export class HandTracker {
     await this.video.play()
   }
 
+  ensureOverlayCanvas() {
+    if (this.overlayCanvas) return
+
+    const parent = this.video.parentElement
+    if (!parent) return
+
+    let canvas = parent.querySelector('#hand-skeleton-canvas')
+    if (!canvas) {
+      canvas = document.createElement('canvas')
+      canvas.id = 'hand-skeleton-canvas'
+      Object.assign(canvas.style, {
+        position: 'absolute',
+        inset: '0',
+        width: '100%',
+        height: '100%',
+        zIndex: '2',
+        pointerEvents: 'none',
+      })
+      parent.appendChild(canvas)
+    }
+    this.overlayCanvas = canvas
+  }
+
   normalizeLandmarks(rawLandmarks) {
     return rawLandmarks.map((point) => ({
       x: this.mirror ? 1 - point.x : point.x,
@@ -85,11 +123,33 @@ export class HandTracker {
     }))
   }
 
+  smoothLandmarks(handKey, currentLandmarks) {
+    const prevLandmarks = this.previousLandmarksByHand.get(handKey)
+    if (!prevLandmarks || this.smoothing === 0) {
+      this.previousLandmarksByHand.set(handKey, currentLandmarks)
+      return currentLandmarks
+    }
+
+    const alpha = 1 - this.smoothing
+    const smoothed = currentLandmarks.map((point, i) => {
+      const prev = prevLandmarks[i] ?? point
+      return {
+        x: prev.x + alpha * (point.x - prev.x),
+        y: prev.y + alpha * (point.y - prev.y),
+        z: prev.z + alpha * (point.z - prev.z),
+      }
+    })
+
+    this.previousLandmarksByHand.set(handKey, smoothed)
+    return smoothed
+  }
+
   parseHands(result) {
     const landmarksList = result.landmarks ?? []
     const handednessList = result.handednesses ?? []
+    const activeKeys = new Set()
 
-    return landmarksList.map((rawLandmarks, index) => {
+    const parsed = landmarksList.map((rawLandmarks, index) => {
       const category = handednessList[index]?.[0]
       const rawLabel = category?.categoryName ?? 'Unknown'
       const handedness = this.mirror
@@ -100,12 +160,78 @@ export class HandTracker {
             : rawLabel
         : rawLabel
 
+      const handKey = `${handedness}-${index}`
+      activeKeys.add(handKey)
+
+      const normalized = this.normalizeLandmarks(rawLandmarks)
+      const landmarks = this.smoothLandmarks(handKey, normalized)
+
       return {
         handedness,
         score: category?.score ?? 0,
-        landmarks: this.normalizeLandmarks(rawLandmarks),
+        landmarks,
       }
     })
+
+    for (const key of this.previousLandmarksByHand.keys()) {
+      if (!activeKeys.has(key)) {
+        this.previousLandmarksByHand.delete(key)
+      }
+    }
+
+    return parsed
+  }
+
+  drawSkeleton() {
+    if (!this.overlayCanvas) return
+
+    const rect = this.overlayCanvas.getBoundingClientRect()
+    if (rect.width === 0 || rect.height === 0) return
+
+    if (this.overlayCanvas.width !== Math.round(rect.width)) {
+      this.overlayCanvas.width = Math.round(rect.width)
+    }
+    if (this.overlayCanvas.height !== Math.round(rect.height)) {
+      this.overlayCanvas.height = Math.round(rect.height)
+    }
+
+    const ctx = this.overlayCanvas.getContext('2d')
+    ctx.clearRect(0, 0, this.overlayCanvas.width, this.overlayCanvas.height)
+
+    for (const hand of this.hands) {
+      const isLeft = hand.handedness === 'Left'
+      const lineColor = isLeft ? '#38bdf8' : '#4ade80'
+      const jointColor = isLeft ? '#e0f2fe' : '#dcfce7'
+
+      ctx.strokeStyle = lineColor
+      ctx.lineWidth = 3
+      ctx.lineCap = 'round'
+
+      for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
+        const start = hand.landmarks[startIdx]
+        const end = hand.landmarks[endIdx]
+        if (!start || !end) continue
+
+        ctx.beginPath()
+        ctx.moveTo(start.x * this.overlayCanvas.width, start.y * this.overlayCanvas.height)
+        ctx.lineTo(end.x * this.overlayCanvas.width, end.y * this.overlayCanvas.height)
+        ctx.stroke()
+      }
+
+      for (let i = 0; i < hand.landmarks.length; i += 1) {
+        const pt = hand.landmarks[i]
+        const x = pt.x * this.overlayCanvas.width
+        const y = pt.y * this.overlayCanvas.height
+
+        ctx.beginPath()
+        ctx.arc(x, y, i === 8 || i === 4 ? 6 : 4, 0, Math.PI * 2)
+        ctx.fillStyle = jointColor
+        ctx.fill()
+        ctx.strokeStyle = lineColor
+        ctx.lineWidth = 2
+        ctx.stroke()
+      }
+    }
   }
 
   start() {
@@ -120,6 +246,7 @@ export class HandTracker {
           this.lastVideoTime = this.video.currentTime
           const result = this.handLandmarker.detectForVideo(this.video, performance.now())
           this.hands = this.parseHands(result)
+          this.drawSkeleton()
         }
       }
 
@@ -138,6 +265,10 @@ export class HandTracker {
     if (this.stream) {
       this.stream.getTracks().forEach((track) => track.stop())
       this.stream = null
+    }
+    if (this.overlayCanvas) {
+      const ctx = this.overlayCanvas.getContext('2d')
+      ctx?.clearRect(0, 0, this.overlayCanvas.width, this.overlayCanvas.height)
     }
   }
 }
