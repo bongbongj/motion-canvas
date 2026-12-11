@@ -1,2 +1,66 @@
-# motion-canvas
-An interactive art application that transforms real-time hand gestures into digital art using MediaPipe and Three.js.
+# Motion Canvas
+
+웹캠으로 손의 움직임을 인식하여 빛의 궤적, 파티클, 3D 오브젝트를 조작하는 브라우저 기반 인터랙티브 아트 프로젝트입니다.
+
+## 기술 구성
+
+- JavaScript
+- Vite 8.4.0
+- MediaPipe Tasks Vision 1.3.0
+- Three.js 0.187.0
+
+## 설치 및 실행
+
+Node.js 20.19 이상 또는 22.12 이상이 필요합니다.
+
+```bash
+npm ci
+npm run dev
+```
+
+배포용 빌드는 다음 명령으로 확인합니다.
+
+```bash
+npm run build
+```
+
+## 공통 데이터 형식
+
+모든 그래픽 효과 모듈은 다음 형식의 데이터를 전달받습니다.
+
+```js
+{
+  gesture: 'PINCH',
+  position: { x: 0.5, y: 0.3, z: 0.1 },
+  handDistance: null,
+  handCount: 1,
+}
+```
+
+지원하는 제스처 값은 `PINCH`, `POINT`, `FIST`, `OPEN_HAND`, `VICTORY`, `ZOOM_IN`, `ZOOM_OUT`, `NONE`입니다.
+
+## 담당 모듈
+
+| 기능 | 파일 |
+| --- | --- |
+| 실시간 손 추적 | `src/tracking/handTracking.js` |
+| 손동작 인식 및 분류 | `src/gesture/gestureRecognition.js` |
+| 빛의 궤적 및 드로잉 | `src/effects/lightDrawing.js` |
+| 파티클 생성 및 제어 | `src/effects/particleSystem.js` |
+| 3D 오브젝트 조작 | `src/effects/objectControl.js` |
+
+각 효과 모듈은 `activate`, `update`, `deactivate` 메서드를 필요에 따라 구현하고 `ModeManager`에 등록합니다. 실제 손 인식 기능이 완성되기 전에는 `src/mocks/mockGesture.js`의 가상 데이터를 이용할 수 있습니다.
+
+## 브랜치 및 협업 방식
+
+1. 담당 기능 브랜치를 생성합니다.
+2. 본인 계정으로 기능 단위 커밋을 남깁니다.
+3. 원격 저장소에 브랜치를 푸시합니다.
+4. `main` 브랜치를 대상으로 Pull Request를 생성합니다.
+5. 팀장 검토 후 병합합니다.
+
+## 참고 자료
+
+- [MediaPipe Tasks Vision](https://ai.google.dev/edge/mediapipe/solutions/vision)
+- [Three.js](https://threejs.org/docs/)
+- [Vite](https://vite.dev/guide/)
