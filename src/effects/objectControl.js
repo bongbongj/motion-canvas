@@ -2,6 +2,24 @@ import * as THREE from 'three'
 
 import { GESTURES } from '../core/gestureData.js'
 
+const OBJECT_STYLES = [
+  {
+    color: 0x7c6cff,
+    emissive: 0x17103d,
+    createGeometry: () => new THREE.SphereGeometry(1, 64, 64),
+  },
+  {
+    color: 0x41d9ff,
+    emissive: 0x063647,
+    createGeometry: () => new THREE.TorusGeometry(0.85, 0.32, 32, 96),
+  },
+  {
+    color: 0xff5db1,
+    emissive: 0x4a0d2e,
+    createGeometry: () => new THREE.IcosahedronGeometry(1.12, 2),
+  },
+]
+
 /**
  * 3D 오브젝트 모드를 생성합니다.
  *
@@ -19,6 +37,8 @@ export function createObjectControl({ canvas }) {
   let renderer = null
   let object = null
   let isActive = false
+  let objectStyleIndex = 0
+  let previousGesture = GESTURES.NONE
   const targetPosition = new THREE.Vector3()
   const targetRotation = new THREE.Vector2()
   let targetScale = 1
@@ -45,9 +65,12 @@ export function createObjectControl({ canvas }) {
     rimLight.position.set(-4, -2, 3)
     scene.add(ambientLight, mainLight, rimLight)
 
-    const geometry = new THREE.SphereGeometry(1, 64, 64)
+    const initialStyle = OBJECT_STYLES[objectStyleIndex]
+    const geometry = initialStyle.createGeometry()
     const material = new THREE.MeshStandardMaterial({
-      color: 0x7c6cff,
+      color: initialStyle.color,
+      emissive: initialStyle.emissive,
+      emissiveIntensity: 0.45,
       metalness: 0.35,
       roughness: 0.2,
     })
@@ -110,6 +133,17 @@ export function createObjectControl({ canvas }) {
     object.scale.setScalar(scale)
   }
 
+  function changeObjectStyle() {
+    objectStyleIndex = (objectStyleIndex + 1) % OBJECT_STYLES.length
+    const nextStyle = OBJECT_STYLES[objectStyleIndex]
+    const previousGeometry = object.geometry
+
+    object.geometry = nextStyle.createGeometry()
+    object.material.color.setHex(nextStyle.color)
+    object.material.emissive.setHex(nextStyle.emissive)
+    previousGeometry.dispose()
+  }
+
   function activate() {
     if (!renderer) {
       initialize()
@@ -138,11 +172,20 @@ export function createObjectControl({ canvas }) {
       updateScale(gestureData.handDistance)
     }
 
+    if (
+      gestureData.gesture === GESTURES.VICTORY &&
+      previousGesture !== GESTURES.VICTORY
+    ) {
+      changeObjectStyle()
+    }
+
+    previousGesture = gestureData.gesture
     renderer.render(scene, camera)
   }
 
   function deactivate() {
     isActive = false
+    previousGesture = GESTURES.NONE
     canvas.classList.remove('is-rendering-3d')
     renderer?.clear()
   }
