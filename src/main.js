@@ -3,6 +3,7 @@ import './styles/style.css'
 import { createGestureData, GESTURES } from './core/gestureData.js'
 import { MODE_LABELS, MODES } from './core/modes.js'
 import { ModeManager } from './core/modeManager.js'
+import { createObjectControl } from './effects/objectControl.js'
 import { createMockGestureData } from './mocks/mockGesture.js'
 
 /**
@@ -90,6 +91,7 @@ const gestureValue = document.querySelector('#gesture-value')
 const handCountValue = document.querySelector('#hand-count-value')
 const mockPointer = document.querySelector('#mock-pointer')
 const mockToggle = document.querySelector('#mock-toggle')
+const sceneCanvas = document.querySelector('#scene-canvas')
 const modeButtons = [...document.querySelectorAll('[data-mode]')]
 
 const modeManager = new ModeManager({
@@ -103,6 +105,9 @@ const modeManager = new ModeManager({
     })
   },
 })
+
+const objectControl = createObjectControl({ canvas: sceneCanvas })
+modeManager.register(MODES.OBJECT_CONTROL, objectControl)
 
 let isMockRunning = true
 let currentGestureData = createGestureData()
