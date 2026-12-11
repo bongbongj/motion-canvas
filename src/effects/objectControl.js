@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 
+import { GESTURES } from '../core/gestureData.js'
+
 /**
  * 3D 오브젝트 모드를 생성합니다.
  *
@@ -17,6 +19,7 @@ export function createObjectControl({ canvas }) {
   let renderer = null
   let object = null
   let isActive = false
+  const targetPosition = new THREE.Vector3()
 
   function initialize() {
     scene = new THREE.Scene()
@@ -68,6 +71,22 @@ export function createObjectControl({ canvas }) {
     camera.updateProjectionMatrix()
   }
 
+  function updatePosition(position) {
+    const normalizedX = THREE.MathUtils.clamp(position.x, 0, 1)
+    const normalizedY = THREE.MathUtils.clamp(position.y, 0, 1)
+    const distance = camera.position.z - object.position.z
+    const verticalFov = THREE.MathUtils.degToRad(camera.fov)
+    const visibleHeight = 2 * Math.tan(verticalFov / 2) * distance
+    const visibleWidth = visibleHeight * camera.aspect
+
+    targetPosition.set(
+      (normalizedX - 0.5) * visibleWidth,
+      (0.5 - normalizedY) * visibleHeight,
+      0,
+    )
+    object.position.lerp(targetPosition, 0.18)
+  }
+
   function activate() {
     if (!renderer) {
       initialize()
@@ -77,12 +96,17 @@ export function createObjectControl({ canvas }) {
     canvas.classList.add('is-rendering-3d')
   }
 
-  function update() {
+  function update(gestureData) {
     if (!isActive) {
       return
     }
 
     resizeRenderer()
+
+    if (gestureData.gesture === GESTURES.PINCH && gestureData.handCount > 0) {
+      updatePosition(gestureData.position)
+    }
+
     object.rotation.y += 0.004
     renderer.render(scene, camera)
   }
