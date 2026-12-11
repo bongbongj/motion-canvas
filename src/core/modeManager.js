@@ -42,7 +42,16 @@ export class ModeManager {
   }
 
   destroy() {
-    this.#controllers.get(this.#activeMode)?.deactivate?.()
+    for (const controller of this.#controllers.values()) {
+      if (controller.destroy) {
+        controller.destroy()
+      } else if (controller.dispose) {
+        controller.dispose()
+      } else {
+        controller.deactivate?.()
+      }
+    }
+
     this.#controllers.clear()
     this.#activeMode = null
   }

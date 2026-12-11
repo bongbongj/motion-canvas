@@ -97,8 +97,7 @@ h1 {
   box-shadow: 0 28px 80px rgb(0 0 0 / 38%);
 }
 
-.webcam,
-#scene-canvas {
+.stage-layer {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -107,15 +106,30 @@ h1 {
 
 .webcam {
   display: none;
+  z-index: 1;
   object-fit: cover;
 }
 
-#scene-canvas {
+.effect-layer {
   display: block;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.effect-layer.is-active {
+  opacity: 1;
+}
+
+.tracking-layer {
+  z-index: 3;
+  pointer-events: none;
 }
 
 .stage-overlay {
   position: absolute;
+  z-index: 5;
   inset: 24px 26px auto;
   display: flex;
   align-items: flex-start;
@@ -158,8 +172,9 @@ h1 {
   font-weight: 700;
 }
 
-.mock-pointer {
+.input-pointer {
   position: absolute;
+  z-index: 4;
   width: 18px;
   height: 18px;
   border: 2px solid #8df2ff;
@@ -171,7 +186,7 @@ h1 {
   pointer-events: none;
 }
 
-.mock-pointer::after {
+.input-pointer::after {
   position: absolute;
   inset: 4px;
   border-radius: 50%;
@@ -179,8 +194,23 @@ h1 {
   content: "";
 }
 
-.mock-pointer.is-visible {
+.input-pointer.is-visible {
   opacity: 1;
+}
+
+.status-dot[data-state='loading'] {
+  background: #ffd166;
+  box-shadow: 0 0 14px #ffd166;
+}
+
+.status-dot[data-state='error'] {
+  background: #ff6b7a;
+  box-shadow: 0 0 14px #ff6b7a;
+}
+
+.secondary-button:disabled {
+  cursor: wait;
+  opacity: 0.55;
 }
 
 .control-panel {
