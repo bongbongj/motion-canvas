@@ -20,6 +20,8 @@ export function createObjectControl({ canvas }) {
   let object = null
   let isActive = false
   const targetPosition = new THREE.Vector3()
+  const targetRotation = new THREE.Vector2()
+  let targetScale = 1
 
   function initialize() {
     scene = new THREE.Scene()
@@ -87,6 +89,27 @@ export function createObjectControl({ canvas }) {
     object.position.lerp(targetPosition, 0.18)
   }
 
+  function updateRotation(position) {
+    const normalizedX = THREE.MathUtils.clamp(position.x, 0, 1)
+    const normalizedY = THREE.MathUtils.clamp(position.y, 0, 1)
+
+    targetRotation.set(
+      (normalizedY - 0.5) * Math.PI,
+      (normalizedX - 0.5) * Math.PI * 2,
+    )
+
+    object.rotation.x = THREE.MathUtils.lerp(object.rotation.x, targetRotation.x, 0.12)
+    object.rotation.y = THREE.MathUtils.lerp(object.rotation.y, targetRotation.y, 0.12)
+  }
+
+  function updateScale(handDistance) {
+    const distance = THREE.MathUtils.clamp(handDistance, 0.08, 0.8)
+    targetScale = THREE.MathUtils.mapLinear(distance, 0.08, 0.8, 0.55, 2.2)
+    const scale = THREE.MathUtils.lerp(object.scale.x, targetScale, 0.14)
+
+    object.scale.setScalar(scale)
+  }
+
   function activate() {
     if (!renderer) {
       initialize()
@@ -107,7 +130,14 @@ export function createObjectControl({ canvas }) {
       updatePosition(gestureData.position)
     }
 
-    object.rotation.y += 0.004
+    if (gestureData.gesture === GESTURES.OPEN_HAND && gestureData.handCount > 0) {
+      updateRotation(gestureData.position)
+    }
+
+    if (gestureData.handCount >= 2 && Number.isFinite(gestureData.handDistance)) {
+      updateScale(gestureData.handDistance)
+    }
+
     renderer.render(scene, camera)
   }
 
