@@ -59,7 +59,7 @@ npm run build
 
 | 팀원 | 역할 | 담당 파일 |
 | --- | --- | --- |
-| 정효림 | 팀장, 3D 오브젝트 조작 | `src/effects/objectControl.js` |
+| 정효림 | 팀장, 3D 오브젝트 조작, 전체코드 통합 및 프로그램 완성 | `src/effects/objectControl.js` |
 | 이효주 | 실시간 손 추적 | `src/tracking/handTracking.js` |
 | 윤지민 | 빛의 궤적 및 드로잉 | `src/effects/lightDrawing.js` |
 | 김민경 | 파티클 생성 및 제어 | `src/effects/particleSystem.js` |
