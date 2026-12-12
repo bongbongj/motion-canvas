@@ -40,6 +40,14 @@ npm run build
 | Particle Universe | `OPEN_HAND`로 퍼짐, `FIST`로 모임, `PINCH`로 집중 |
 | 3D Object | `PINCH`로 이동, `OPEN_HAND`로 회전, 두 손 거리로 크기 조절 |
 
+## 데모 영상
+
+| 기능 | 영상 |
+| --- | --- |
+| 3D 오브젝트 | [데모 영상 보기](docs/demos/3d-object.mp4) |
+| 라이트 드로잉 | [데모 영상 보기](docs/demos/light-drawing.mp4) |
+| 파티클 | [데모 영상 보기](docs/demos/particle.mp4) |
+
 ## 공통 데이터 형식
 
 모든 그래픽 효과 모듈은 다음 형식의 데이터를 전달받습니다.
