@@ -55,15 +55,15 @@ npm run build
 
 지원하는 제스처 값은 `PINCH`, `POINT`, `FIST`, `OPEN_HAND`, `VICTORY`, `ZOOM_IN`, `ZOOM_OUT`, `NONE`입니다.
 
-## 담당 모듈
+## 팀원 및 역할
 
-| 기능 | 파일 |
-| --- | --- |
-| 실시간 손 추적 | `src/tracking/handTracking.js` |
-| 손동작 인식 및 분류 | `src/gesture/gestureRecognition.js` |
-| 빛의 궤적 및 드로잉 | `src/effects/lightDrawing.js` |
-| 파티클 생성 및 제어 | `src/effects/particleSystem.js` |
-| 3D 오브젝트 조작 | `src/effects/objectControl.js` |
+| 팀원 | 역할 | 담당 파일 |
+| --- | --- | --- |
+| 정효림 | 팀장, 3D 오브젝트 조작 | `src/effects/objectControl.js` |
+| 이효주 | 실시간 손 추적 | `src/tracking/handTracking.js` |
+| 윤지민 | 빛의 궤적 및 드로잉 | `src/effects/lightDrawing.js` |
+| 김민경 | 파티클 생성 및 제어 | `src/effects/particleSystem.js` |
+| 김윤지 | 손동작 인식 및 분류 | `src/gesture/gestureRecognition.js` |
 
 각 효과 모듈은 `activate`, `update`, `deactivate` 메서드를 필요에 따라 구현하고 `ModeManager`에 등록합니다. 실제 손 인식 기능이 완성되기 전에는 `src/mocks/mockGesture.js`의 가상 데이터를 이용할 수 있습니다.
 
